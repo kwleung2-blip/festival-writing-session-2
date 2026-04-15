@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Critical for iPad: Prevents zooming in when tapping quickly -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blog Structure & Reading</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom animations for right/wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.4s ease-in-out;
+        }
+
+        /* Disable text selection on iPad so kids don't accidentally highlight text */
+        body {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+        }
+
+        .paper-bg {
+            background-color: #fff9e6;
+            background-image: repeating-linear-gradient(transparent, transparent 31px, #e5e5e5 31px, #e5e5e5 32px);
+            line-height: 32px;
+            padding-top: 32px;
+        }
+
+        /* Styles for Layout */
+        .para-row {
+            display: flex;
+            align-items: stretch;
+            margin-bottom: 0.5rem;
+        }
+        
+        .para-text {
+            flex: 1;
+            padding-right: 1rem;
+            text-align: justify;
+        }
+
+        .para-drop {
+            width: 130px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .drop-zone {
+            border: 3px dashed #cbd5e1;
+            border-radius: 0.75rem;
+            background-color: rgba(255, 255, 255, 0.6);
+            min-height: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .drop-zone.correct {
+            border: 3px solid #22c55e;
+            background-color: #dcfce7;
+        }
+
+        .draggable-label {
+            touch-action: none; /* Crucial for iPad dragging */
+            user-select: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        /* Highlight when a student taps a word */
+        .selected-label {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.8);
+            border-color: #2563eb !important;
+            z-index: 10;
+        }
+
+        @media (max-width: 768px) {
+            .para-drop { width: 100px; }
+            .paper-bg { line-height: 24px; background-image: repeating-linear-gradient(transparent, transparent 23px, #e5e5e5 23px, #e5e5e5 24px); padding-top: 24px;}
+        }
+    </style>
+</head>
+<body class="bg-blue-50 h-screen w-screen flex flex-col items-center justify-center overflow-hidden">
+
+    <!-- SCREEN 1: Blog Structure (Starts Immediately) -->
+    <div id="structure-screen" class="w-full max-w-6xl px-2 md:px-4 flex flex-col h-full py-4 m-auto">
+        
+        <!-- Instructions Header -->
+        <div class="text-center mb-2 shrink-0">
+            <h1 class="text-2xl md:text-3xl font-bold text-blue-800 mb-1">📝 Structure of a Blog Entry</h1>
+            <p class="text-gray-700 font-bold text-base md:text-lg bg-yellow-100 inline-block px-4 py-1 rounded-full border border-yellow-300 shadow-sm">
+                👆 點擊右邊的字塊，然後點擊正確的虛線框！ (Tap a word, then tap a box)
+            </p>
+        </div>
+        
+        <!-- Main Layout: 75% Left (Paper), 25% Right (Words) -->
+        <div class="flex flex-row w-full flex-1 gap-3 md:gap-6 overflow-hidden h-full pb-2">
+            
+            <!-- LEFT COLUMN: The Paper -->
+            <div class="w-3/4 paper-bg border-4 border-yellow-300 rounded-2xl shadow-lg p-3 md:p-6 text-sm md:text-lg text-gray-800 font-medium bg-white flex flex-col justify-around">
+                
+                <!-- Title Row -->
+                <div class="para-row">
+                    <div class="para-text flex items-center justify-center">
+                        <h2 class="text-3xl md:text-4xl font-bold" style="font-family: 'Comic Sans MS', cursive;">Christmas</h2>
+                    </div>
+                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="title">
+                        <div class="drop-zone w-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
+                    </div>
+                </div>
+
+                <!-- Intro Row -->
+                <div class="para-row">
+                    <div class="para-text">
+                        <p>Christmas is a joyful festival. People celebrate Christmas in December. Many people enjoy celebrating this festival.</p>
+                    </div>
+                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="introduction">
+                        <div class="drop-zone w-full h-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
+                    </div>
+                </div>
+
+                <!-- Body Row (Groups Para 2 & 3 together) -->
+                <div class="para-row">
+                    <div class="para-text flex flex-col gap-2 md:gap-4">
+                        <p>Before Christmas, people buy gifts for their family and friends. Also, they write beautiful Christmas cards for their family and friends. Moreover, people decorate the Christmas tree at home with colourful tinsels and ornaments.</p>
+                        <p>On Christmas Day, family members get together and have a Christmas meal. They eat a big turkey and Christmas pudding. They also exchange gifts and give out Christmas cards.</p>
+                    </div>
+                    <!-- Single Drop zone for both body paragraphs -->
+                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="body">
+                        <div class="drop-zone w-full h-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
+                    </div>
+                </div>
+
+                <!-- Ending Row -->
+                <div class="para-row">
+                    <div class="para-text">
+                        <p>I love Christmas because it makes people feel happy and warm.</p>
+                    </div>
+                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="ending">
+                        <div class="drop-zone w-full h-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: Word Bank -->
+            <div class="w-1/4 bg-blue-50 border-4 border-blue-200 rounded-2xl p-2 md:p-4 flex flex-col items-center justify-center gap-4 md:gap-6 shadow-inner">
+                <h3 class="font-bold text-blue-800 text-center text-lg md:text-2xl mb-2 border-b-2 border-blue-200 pb-2 w-full">字塊</h3>
+
+                <!-- Mixed up order for the game -->
+                <div class="draggable-label bg-pink-200 border-2 border-pink-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="introduction" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
+                    Introduction
+                </div>
+
+                <div class="draggable-label bg-orange-200 border-2 border-orange-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="title" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
+                    Title
+                </div>
+
+                <div class="draggable-label bg-purple-200 border-2 border-purple-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="ending" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
+                    Ending
+                </div>
+
+                <div class="draggable-label bg-green-200 border-2 border-green-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="body" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
+                    Body
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Success Message (Appears when all 4 are correct) -->
+        <div id="structure-success" class="hidden shrink-0 flex flex-col items-center text-xl md:text-3xl font-bold text-green-600 animate-pop py-2">
+            <div>🎉 恭喜！你完成了文章結構配對！ (Well done!)</div>
+            <button onclick="goToReadingExercise()" class="mt-4 bg-purple-500 hover:bg-purple-600 text-white text-xl md:text-2xl font-bold py-3 px-8 rounded-full shadow-lg border-b-4 border-purple-700 active:translate-y-1 active:border-b-0 transition-transform">
+                Next: Reading Exercise ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: Reading Comprehension (Dynamic Content) -->
+    <div id="reading-screen" class="hidden w-full max-w-4xl px-4 flex flex-col h-full py-4 m-auto">
+        
+        <!-- Header -->
+        <div class="text-center mb-6 shrink-0">
+            <h1 class="text-2xl md:text-3xl font-bold text-blue-800 mb-2">📖 Reading Carefully</h1>
+            <p id="read-part-label" class="text-gray-700 font-bold text-base md:text-lg bg-yellow-100 inline-block px-4 py-1 rounded-full border border-yellow-300 shadow-sm">
+                Part 1: The Introduction
+            </p>
+        </div>
+
+        <!-- The Text Focus Area -->
+        <div class="paper-bg w-full border-4 border-yellow-300 rounded-2xl shadow-lg p-6 md:p-10 text-lg md:text-2xl text-gray-800 font-medium bg-white mb-8 shrink-0 flex flex-col justify-center">
+            <!-- Title element controlled by JS -->
+            <h2 id="read-title" class="text-4xl md:text-5xl font-bold text-center mb-6" style="font-family: 'Comic Sans MS', cursive;">Christmas</h2>
+            <p id="read-text" class="text-left leading-relaxed px-2">
+                <!-- Text injected by JS -->
+            </p>
+        </div>
+
+        <!-- The Question & Options -->
+        <div class="w-full flex-1 flex flex-col items-center justify-start">
+            <h2 id="read-question" class="text-2xl md:text-3xl font-bold text-purple-800 mb-6 text-center">What is this introduction talking about?</h2>
+
+            <!-- Options Container -->
+            <div id="reading-options" class="w-full flex flex-col gap-4 max-w-2xl">
+                <!-- Buttons injected by JS -->
+            </div>
+            
+            <!-- Feedback -->
+            <div id="reading-feedback" class="hidden text-center text-3xl font-bold mt-6 h-16"></div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: Final Success Screen -->
+    <div id="final-screen" class="hidden w-full max-w-xl px-4 flex flex-col items-center justify-center text-center h-full m-auto animate-pop">
+        <h1 class="text-5xl md:text-6xl font-bold text-green-600 mb-6">🏆 Excellent!</h1>
+        <div class="bg-white p-8 rounded-3xl shadow-xl border-4 border-yellow-400 w-full mb-8">
+            <p class="text-2xl mb-4 text-gray-700">You have completed all the exercises!</p>
+            <p class="text-xl text-gray-600">You now know the structure of a blog entry.</p>
+        </div>
+        <button onclick="goToAssignmentScreen()" class="bg-blue-500 text-white text-2xl font-bold py-4 px-10 rounded-full shadow-lg border-b-4 border-blue-700 active:translate-y-1 active:border-b-0 w-full transition-transform hover:bg-blue-600">
+            Next ➡️
+        </button>
+    </div>
+
+    <!-- SCREEN 4: Assignment Screen (NEW) -->
+    <div id="assignment-screen" class="hidden w-full max-w-xl px-4 flex flex-col items-center justify-center text-center h-full m-auto animate-pop">
+        <h1 class="text-5xl md:text-6xl font-bold text-blue-800 mb-6">📝 Homework</h1>
+        <div class="bg-white p-8 rounded-3xl shadow-2xl border-8 border-red-400 w-full mb-8 transform rotate-1">
+            <p class="text-4xl md:text-5xl font-black text-red-600 tracking-wide">
+                Please finish<br>SBB P.51
+            </p>
+        </div>
+        <button onclick="location.reload()" class="bg-gray-400 text-white text-xl font-bold py-3 px-8 rounded-full shadow-md border-b-4 border-gray-500 active:translate-y-1 active:border-b-0 transition-transform">
+            Play Again 🔄
+        </button>
+    </div>
+
+    <script>
+        // --- SCREEN 1 LOGIC (Drag / Tap & Drop) ---
+        let selectedLabel = null;
+        let structureScore = 0;
+
+        // User taps a label in the word bank
+        function selectLabel(element) {
+            if (element.parentElement.classList.contains('drop-zone')) return; // Already dropped
+            
+            if (selectedLabel) {
+                selectedLabel.classList.remove('selected-label');
+            }
+            selectedLabel = element;
+            selectedLabel.classList.add('selected-label');
+        }
+
+        // Support for HTML5 Drag (Mouse users, optional)
+        function handleDragStart(event, element) {
+            selectLabel(element); // Highlight it
+            event.dataTransfer.setData('text', element.dataset.type);
+        }
+
+        // User taps a drop zone, or drops via mouse
+        function dropToZone(zoneWrapper) {
+            // Because onclick is on the wrapper, find the actual dashed zone inside
+            const zoneElement = zoneWrapper.querySelector('.drop-zone');
+            if (!zoneElement || !selectedLabel) return;
+
+            const expected = zoneWrapper.dataset.expected;
+            const actual = selectedLabel.dataset.type;
+
+            if (expected === actual) {
+                // Correct match!
+                zoneElement.innerHTML = ''; // Remove "Drop here" text
+                zoneElement.appendChild(selectedLabel);
+                
+                // Style adjustments so it fits perfectly in the box
+                selectedLabel.classList.remove('selected-label');
+                selectedLabel.style.margin = "0";
+                selectedLabel.style.width = "100%";
+                selectedLabel.style.height = "100%";
+                selectedLabel.style.display = "flex";
+                selectedLabel.style.alignItems = "center";
+                selectedLabel.style.justifyContent = "center";
+                selectedLabel.onclick = null; // Disable clicking it again
+                
+                zoneElement.classList.add('correct');
+                selectedLabel = null;
+                structureScore++;
+                
+                // Win Condition
+                if (structureScore === 4) {
+                    document.getElementById('structure-success').classList.remove('hidden');
+                }
+            } else {
+                // Wrong match -> Shake animation
+                zoneElement.classList.add('animate-shake');
+                setTimeout(() => zoneElement.classList.remove('animate-shake'), 400);
+            }
+        }
+
+        // --- SCREEN 2 LOGIC (Reading Exercise) ---
+        const readingQuestions = [
+            {
+                partLabel: "Part 1: The Introduction",
+                showTitle: true, 
+                text: "Christmas is a joyful festival. People celebrate Christmas in December. Many people enjoy celebrating this festival.",
+                question: "What is this introduction talking about?",
+                options: [
+                    { label: "A.", text: "When people celebrate the festival.", isCorrect: true },
+                    { label: "B.", text: "What people do during the festival.", isCorrect: false },
+                    { label: "C.", text: "Your feelings and reason.", isCorrect: false }
+                ]
+            },
+            {
+                partLabel: "Part 2: Body Paragraph 1",
+                showTitle: false, 
+                text: "Before Christmas, people buy gifts for their family and friends. Also, they write beautiful Christmas cards for their family and friends. Moreover, people decorate the Christmas tree at home with colourful tinsels and ornaments.",
+                question: "What is this body paragraph talking about?",
+                options: [
+                    { label: "A.", text: "What people do before the festival.", isCorrect: true },
+                    { label: "B.", text: "What people do during the festival.", isCorrect: false },
+                    { label: "C.", text: "Your feelings and reason.", isCorrect: false }
+                ]
+            },
+            {
+                partLabel: "Part 3: Body Paragraph 2",
+                showTitle: false, 
+                text: "On Christmas Day, family members get together and have a Christmas meal. They eat a big turkey and Christmas pudding. They also exchange gifts and give out Christmas cards.",
+                question: "What is this body paragraph talking about?",
+                options: [
+                    { label: "A.", text: "What people do before the festival.", isCorrect: false },
+                    { label: "B.", text: "What people do during the festival.", isCorrect: true }, 
+                    { label: "C.", text: "Your feelings and reason.", isCorrect: false }
+                ]
+            },
+            {
+                partLabel: "Part 4: The Ending",
+                showTitle: false, 
+                text: "I love Christmas because it makes people feel happy and warm.",
+                question: "What is this ending talking about?", 
+                options: [
+                    { label: "A.", text: "What people do before the festival.", isCorrect: false },
+                    { label: "B.", text: "What people do during the festival.", isCorrect: false },
+                    { label: "C.", text: "Your feelings and reason.", isCorrect: true } 
+                ]
+            }
+        ];
+
+        let currentReadingIndex = 0;
+        const structureScreenEl = document.getElementById('structure-screen');
+        const readingScreenEl = document.getElementById('reading-screen');
+        const finalScreenEl = document.getElementById('final-screen');
+        const assignmentScreenEl = document.getElementById('assignment-screen');
+        
+        const readPartLabel = document.getElementById('read-part-label');
+        const readTitle = document.getElementById('read-title'); 
+        const readText = document.getElementById('read-text');
+        const readQuestion = document.getElementById('read-question');
+        const readingOptionsContainer = document.getElementById('reading-options');
+        const readingFeedback = document.getElementById('reading-feedback');
+        let readingWaiting = false;
+
+        function loadReadingQuestion() {
+            if (currentReadingIndex >= readingQuestions.length) {
+                // All questions finished
+                readingScreenEl.classList.add('hidden');
+                finalScreenEl.classList.remove('hidden');
+                return;
+            }
+
+            const q = readingQuestions[currentReadingIndex];
+            
+            if (q.showTitle) {
+                readTitle.classList.remove('hidden');
+            } else {
+                readTitle.classList.add('hidden');
+            }
+
+            // Update UI elements
+            readPartLabel.innerText = q.partLabel;
+            readText.innerHTML = q.text;
+            readQuestion.innerText = q.question;
+            
+            // Clear old buttons
+            readingOptionsContainer.innerHTML = '';
+            
+            // Generate A, B, C buttons (Do not randomize)
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "reading-btn w-full bg-white border-4 border-blue-300 hover:bg-blue-50 text-blue-800 rounded-2xl p-4 text-lg md:text-xl font-bold shadow-md transition-all active:scale-95 text-left flex items-center";
+                btn.innerHTML = `<span class="text-2xl md:text-3xl font-black mr-4 text-blue-500 shrink-0 w-10">${opt.label}</span> <span>${opt.text}</span>`;
+                btn.onclick = () => checkReadingAnswer(btn, opt.isCorrect);
+                readingOptionsContainer.appendChild(btn);
+            });
+
+            readingFeedback.classList.add('hidden');
+            readingWaiting = false;
+        }
+
+        function goToReadingExercise() {
+            structureScreenEl.classList.add('hidden');
+            readingScreenEl.classList.remove('hidden');
+            loadReadingQuestion();
+        }
+
+        function checkReadingAnswer(btnElement, isCorrect) {
+            if (readingWaiting) return;
+            readingWaiting = true;
+
+            const allBtns = document.querySelectorAll('.reading-btn');
+            allBtns.forEach(btn => {
+                btn.classList.remove('border-red-500', 'bg-red-100', 'border-green-500', 'bg-green-100');
+            });
+
+            readingFeedback.classList.remove('hidden', 'text-green-600', 'text-red-500', 'animate-pop');
+
+            if (isCorrect) {
+                // Correct
+                btnElement.classList.add('border-green-500', 'bg-green-100');
+                readingFeedback.innerHTML = "✅ Correct! Great job!";
+                readingFeedback.classList.add('text-green-600', 'animate-pop');
+                
+                setTimeout(() => {
+                    currentReadingIndex++;
+                    loadReadingQuestion();
+                }, 1500); 
+            } else {
+                // Wrong
+                btnElement.classList.add('border-red-500', 'bg-red-100');
+                btnElement.classList.remove('animate-shake');
+                void btnElement.offsetWidth; 
+                btnElement.classList.add('animate-shake');
+                
+                readingFeedback.innerHTML = "❌ Try again! <br><span class='text-xl text-gray-600'>Read the text carefully.</span>";
+                readingFeedback.classList.add('text-red-500');
+                
+                setTimeout(() => {
+                    readingWaiting = false;
+                }, 1000); 
+            }
+        }
+
+        // --- SCREEN 4 LOGIC (Assignment) ---
+        function goToAssignmentScreen() {
+            finalScreenEl.classList.add('hidden');
+            assignmentScreenEl.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
