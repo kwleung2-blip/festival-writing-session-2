@@ -1,467 +1,523 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <!-- Critical for iPad: Prevents zooming in when tapping quickly -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Blog Structure & Reading</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英文時空歷險記 | 輕鬆學 Tenses</title>
+    
+    <!-- Tailwind CSS 引入 -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM 引入 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel 用於在瀏覽器編譯 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Canvas Confetti 撒花特效庫 (給予答對的即時獎勵) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Google Fonts: 使用圓潤可愛的字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind 自定義設定 (加入動畫) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    animation: {
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        'bounce-slow': 'bounce 2s infinite',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
     <style>
-        /* Custom animations for right/wrong answers */
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-10px); }
-            50% { transform: translateX(10px); }
-            75% { transform: translateX(-10px); }
-        }
-        .animate-shake {
-            animation: shake 0.4s ease-in-out;
-        }
-        
-        @keyframes pop {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
-        }
-        .animate-pop {
-            animation: pop 0.4s ease-in-out;
-        }
-
-        /* Disable text selection on iPad so kids don't accidentally highlight text */
         body {
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-touch-callout: none;
-            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
         }
-
-        .paper-bg {
-            background-color: #fff9e6;
-            background-image: repeating-linear-gradient(transparent, transparent 31px, #e5e5e5 31px, #e5e5e5 32px);
-            line-height: 32px;
-            padding-top: 32px;
+        /* 隱藏滾動條但保留功能 */
+        ::-webkit-scrollbar {
+            width: 8px;
         }
-
-        /* Styles for Layout */
-        .para-row {
-            display: flex;
-            align-items: stretch;
-            margin-bottom: 0.5rem;
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 10px;
         }
-        
-        .para-text {
-            flex: 1;
-            padding-right: 1rem;
-            text-align: justify;
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 10px;
         }
-
-        .para-drop {
-            width: 130px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        .drop-zone {
-            border: 3px dashed #cbd5e1;
-            border-radius: 0.75rem;
-            background-color: rgba(255, 255, 255, 0.6);
-            min-height: 3rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            cursor: pointer;
-        }
-
-        .drop-zone.correct {
-            border: 3px solid #22c55e;
-            background-color: #dcfce7;
-        }
-
-        .draggable-label {
-            touch-action: none; /* Crucial for iPad dragging */
-            user-select: none;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        /* Highlight when a student taps a word */
-        .selected-label {
-            transform: scale(1.1);
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.8);
-            border-color: #2563eb !important;
-            z-index: 10;
-        }
-
-        @media (max-width: 768px) {
-            .para-drop { width: 100px; }
-            .paper-bg { line-height: 24px; background-image: repeating-linear-gradient(transparent, transparent 23px, #e5e5e5 23px, #e5e5e5 24px); padding-top: 24px;}
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
         }
     </style>
 </head>
-<body class="bg-blue-50 h-screen w-screen flex flex-col items-center justify-center overflow-hidden">
+<body class="text-gray-800 antialiased min-h-screen">
 
-    <!-- SCREEN 1: Blog Structure (Starts Immediately) -->
-    <div id="structure-screen" class="w-full max-w-6xl px-2 md:px-4 flex flex-col h-full py-4 m-auto">
-        
-        <!-- Instructions Header -->
-        <div class="text-center mb-2 shrink-0">
-            <h1 class="text-2xl md:text-3xl font-bold text-blue-800 mb-1">📝 Structure of a Blog Entry</h1>
-            <p class="text-gray-700 font-bold text-base md:text-lg bg-yellow-100 inline-block px-4 py-1 rounded-full border border-yellow-300 shadow-sm">
-                👆 點擊右邊的字塊，然後點擊正確的虛線框！ (Tap a word, then tap a box)
-            </p>
-        </div>
-        
-        <!-- Main Layout: 75% Left (Paper), 25% Right (Words) -->
-        <div class="flex flex-row w-full flex-1 gap-3 md:gap-6 overflow-hidden h-full pb-2">
-            
-            <!-- LEFT COLUMN: The Paper -->
-            <div class="w-3/4 paper-bg border-4 border-yellow-300 rounded-2xl shadow-lg p-3 md:p-6 text-sm md:text-lg text-gray-800 font-medium bg-white flex flex-col justify-around">
-                
-                <!-- Title Row -->
-                <div class="para-row">
-                    <div class="para-text flex items-center justify-center">
-                        <h2 class="text-3xl md:text-4xl font-bold" style="font-family: 'Comic Sans MS', cursive;">Christmas</h2>
-                    </div>
-                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="title">
-                        <div class="drop-zone w-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
-                    </div>
-                </div>
+    <div id="root"></div>
 
-                <!-- Intro Row -->
-                <div class="para-row">
-                    <div class="para-text">
-                        <p>Christmas is a joyful festival. People celebrate Christmas in December. Many people enjoy celebrating this festival.</p>
-                    </div>
-                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="introduction">
-                        <div class="drop-zone w-full h-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
-                    </div>
-                </div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
 
-                <!-- Body Row (Groups Para 2 & 3 together) -->
-                <div class="para-row">
-                    <div class="para-text flex flex-col gap-2 md:gap-4">
-                        <p>Before Christmas, people buy gifts for their family and friends. Also, they write beautiful Christmas cards for their family and friends. Moreover, people decorate the Christmas tree at home with colourful tinsels and ornaments.</p>
-                        <p>On Christmas Day, family members get together and have a Christmas meal. They eat a big turkey and Christmas pudding. They also exchange gifts and give out Christmas cards.</p>
-                    </div>
-                    <!-- Single Drop zone for both body paragraphs -->
-                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="body">
-                        <div class="drop-zone w-full h-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
-                    </div>
-                </div>
-
-                <!-- Ending Row -->
-                <div class="para-row">
-                    <div class="para-text">
-                        <p>I love Christmas because it makes people feel happy and warm.</p>
-                    </div>
-                    <div class="para-drop" onclick="dropToZone(this)" ondragover="event.preventDefault()" ondrop="dropToZone(this)" data-expected="ending">
-                        <div class="drop-zone w-full h-full text-xs md:text-sm text-gray-400 text-center leading-tight p-2">放這裡<br>(Drop here)</div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- RIGHT COLUMN: Word Bank -->
-            <div class="w-1/4 bg-blue-50 border-4 border-blue-200 rounded-2xl p-2 md:p-4 flex flex-col items-center justify-center gap-4 md:gap-6 shadow-inner">
-                <h3 class="font-bold text-blue-800 text-center text-lg md:text-2xl mb-2 border-b-2 border-blue-200 pb-2 w-full">字塊</h3>
-
-                <!-- Mixed up order for the game -->
-                <div class="draggable-label bg-pink-200 border-2 border-pink-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="introduction" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
-                    Introduction
-                </div>
-
-                <div class="draggable-label bg-orange-200 border-2 border-orange-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="title" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
-                    Title
-                </div>
-
-                <div class="draggable-label bg-purple-200 border-2 border-purple-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="ending" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
-                    Ending
-                </div>
-
-                <div class="draggable-label bg-green-200 border-2 border-green-400 p-3 md:p-4 rounded-xl shadow-md text-center w-full font-bold cursor-pointer text-sm md:text-xl" draggable="true" data-type="body" onclick="selectLabel(this)" ondragstart="handleDragStart(event, this)">
-                    Body
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Success Message (Appears when all 4 are correct) -->
-        <div id="structure-success" class="hidden shrink-0 flex flex-col items-center text-xl md:text-3xl font-bold text-green-600 animate-pop py-2">
-            <div>🎉 恭喜！你完成了文章結構配對！ (Well done!)</div>
-            <button onclick="goToReadingExercise()" class="mt-4 bg-purple-500 hover:bg-purple-600 text-white text-xl md:text-2xl font-bold py-3 px-8 rounded-full shadow-lg border-b-4 border-purple-700 active:translate-y-1 active:border-b-0 transition-transform">
-                Next: Reading Exercise ➡️
-            </button>
-        </div>
-    </div>
-
-    <!-- SCREEN 2: Reading Comprehension (Dynamic Content) -->
-    <div id="reading-screen" class="hidden w-full max-w-4xl px-4 flex flex-col h-full py-4 m-auto">
-        
-        <!-- Header -->
-        <div class="text-center mb-6 shrink-0">
-            <h1 class="text-2xl md:text-3xl font-bold text-blue-800 mb-2">📖 Reading Carefully</h1>
-            <p id="read-part-label" class="text-gray-700 font-bold text-base md:text-lg bg-yellow-100 inline-block px-4 py-1 rounded-full border border-yellow-300 shadow-sm">
-                Part 1: The Introduction
-            </p>
-        </div>
-
-        <!-- The Text Focus Area -->
-        <div class="paper-bg w-full border-4 border-yellow-300 rounded-2xl shadow-lg p-6 md:p-10 text-lg md:text-2xl text-gray-800 font-medium bg-white mb-8 shrink-0 flex flex-col justify-center">
-            <!-- Title element controlled by JS -->
-            <h2 id="read-title" class="text-4xl md:text-5xl font-bold text-center mb-6" style="font-family: 'Comic Sans MS', cursive;">Christmas</h2>
-            <p id="read-text" class="text-left leading-relaxed px-2">
-                <!-- Text injected by JS -->
-            </p>
-        </div>
-
-        <!-- The Question & Options -->
-        <div class="w-full flex-1 flex flex-col items-center justify-start">
-            <h2 id="read-question" class="text-2xl md:text-3xl font-bold text-purple-800 mb-6 text-center">What is this introduction talking about?</h2>
-
-            <!-- Options Container -->
-            <div id="reading-options" class="w-full flex flex-col gap-4 max-w-2xl">
-                <!-- Buttons injected by JS -->
-            </div>
-            
-            <!-- Feedback -->
-            <div id="reading-feedback" class="hidden text-center text-3xl font-bold mt-6 h-16"></div>
-        </div>
-    </div>
-
-    <!-- SCREEN 3: Final Success Screen -->
-    <div id="final-screen" class="hidden w-full max-w-xl px-4 flex flex-col items-center justify-center text-center h-full m-auto animate-pop">
-        <h1 class="text-5xl md:text-6xl font-bold text-green-600 mb-6">🏆 Excellent!</h1>
-        <div class="bg-white p-8 rounded-3xl shadow-xl border-4 border-yellow-400 w-full mb-8">
-            <p class="text-2xl mb-4 text-gray-700">You have completed all the exercises!</p>
-            <p class="text-xl text-gray-600">You now know the structure of a blog entry.</p>
-        </div>
-        <button onclick="goToAssignmentScreen()" class="bg-blue-500 text-white text-2xl font-bold py-4 px-10 rounded-full shadow-lg border-b-4 border-blue-700 active:translate-y-1 active:border-b-0 w-full transition-transform hover:bg-blue-600">
-            Next ➡️
-        </button>
-    </div>
-
-    <!-- SCREEN 4: Assignment Screen (NEW) -->
-    <div id="assignment-screen" class="hidden w-full max-w-xl px-4 flex flex-col items-center justify-center text-center h-full m-auto animate-pop">
-        <h1 class="text-5xl md:text-6xl font-bold text-blue-800 mb-6">📝 Homework</h1>
-        <div class="bg-white p-8 rounded-3xl shadow-2xl border-8 border-red-400 w-full mb-8 transform rotate-1">
-            <p class="text-4xl md:text-5xl font-black text-red-600 tracking-wide">
-                Please finish<br>SBB P.51
-            </p>
-        </div>
-        <button onclick="location.reload()" class="bg-gray-400 text-white text-xl font-bold py-3 px-8 rounded-full shadow-md border-b-4 border-gray-500 active:translate-y-1 active:border-b-0 transition-transform">
-            Play Again 🔄
-        </button>
-    </div>
-
-    <script>
-        // --- SCREEN 1 LOGIC (Drag / Tap & Drop) ---
-        let selectedLabel = null;
-        let structureScore = 0;
-
-        // User taps a label in the word bank
-        function selectLabel(element) {
-            if (element.parentElement.classList.contains('drop-zone')) return; // Already dropped
-            
-            if (selectedLabel) {
-                selectedLabel.classList.remove('selected-label');
+        // --- 題庫資料 (從 PDF 中抽取與改編) ---
+        const tenseData = {
+            simplePresent: {
+                id: 'simplePresent',
+                title: '日常規律區 (Simple Present)',
+                color: 'bg-emerald-100',
+                btnColor: 'bg-emerald-500 hover:bg-emerald-600',
+                shadowColor: 'shadow-emerald-300',
+                icon: '☀️',
+                description: '用來表達「每天的習慣」或「永遠不變的事實」。',
+                formula: [
+                    { rule: 'I / You / We / They', effect: '原形動詞 (play) / do / have' },
+                    { rule: 'He / She / It (單數)', effect: '動詞加 s/es (plays) / does / has' },
+                    { rule: 'Be 動詞 (是 / 在)', effect: 'I ➔ am , 單數 ➔ is , 眾數 ➔ are' },
+                    { rule: '否定句 (Not ❌)', effect: '請 do / does 來幫忙 ➔ do not / does not + 原形動詞' }
+                ],
+                keywords: ['every day', 'always', 'usually', 'sometimes'],
+                questions: [
+                    { q: "The sun ________ (rise) in the east.", hint: "永遠不變的事實！The sun 是一件死物 (It)。", options: ["rise", "rises", "is rising"], answer: 1 },
+                    { q: "My mum ________ (make) breakfast for us every morning.", hint: "每天發生的事 (every morning)！My mum 是單數 (She)。", options: ["makes", "making", "make"], answer: 0 },
+                    { q: "I ________ (be) a Form 1 student.", hint: "事實！I 應該配甚麼 Be 動詞？", options: ["am", "is", "are"], answer: 0 },
+                    { q: "Ken and Tom ________ (be) best friends.", hint: "兩個人 (They)！", options: ["is", "am", "are"], answer: 2 },
+                    { q: "Susan ________ (visit) her grandparents every weekend.", hint: "每個週末發生的習慣！Susan 是單數 (She)。", options: ["visits", "visit", "is visiting"], answer: 0 },
+                    { q: "My sister ________ (pass) her exam every time.", hint: "每次都發生！留意 pass 結尾要加甚麼？", options: ["pass", "passing", "passes"], answer: 2 },
+                    { q: "Dan and his friend ________ (play) for the school football team.", hint: "兩個人 (They) 一起踢球，動詞需要加 s 嗎？", options: ["plays", "play", "are playing"], answer: 1 },
+                    { q: "Dad sometimes ________ (drive) to work.", hint: "有時候 (sometimes) 會做的事。Dad 是單數 (He)。", options: ["drive", "driving", "drives"], answer: 2 },
+                    { q: "My pet dog ________ (bark) at strangers.", hint: "動物的習慣。dog 是一隻動物 (It)。", options: ["barks", "bark", "barking"], answer: 0 },
+                    { q: "Rita ________ (not play) the piano very often.", hint: "Rita 是一個人，否定句要用 does not 還是 do not？", options: ["do not play", "does not play", "not plays"], answer: 1 },
+                    { q: "My brother and I ________ (wake) up at 6:30 every morning.", hint: "兩個人 (We)，動詞保持原形就可以啦！", options: ["wakes", "wake", "waking"], answer: 1 },
+                    { q: "I ________ (not like) to eat salad.", hint: "I 的否定句，要加甚麼幫助？", options: ["does not like", "not like", "do not like"], answer: 2 }
+                ]
+            },
+            presentContinuous: {
+                id: 'presentContinuous',
+                title: '現在進行區 (Present Continuous)',
+                color: 'bg-blue-100',
+                btnColor: 'bg-blue-500 hover:bg-blue-600',
+                shadowColor: 'shadow-blue-300',
+                icon: '👀',
+                description: '用來表達「此時此刻、正在發生」的事情。',
+                formula: [
+                    { rule: '基本公式', effect: 'am / is / are  +  動詞-ing' },
+                    { rule: '例子', effect: 'is playing / am listening' },
+                    { rule: '否定句 (Not ❌)', effect: '直接加 not ➔ am not / is not / are not + 動詞-ing' }
+                ],
+                keywords: ['now', 'right now', 'at the moment', 'Listen!', 'Look!'],
+                questions: [
+                    { q: "I ________ (listen) to Miss Siu now.", hint: "現在進行中！I 配 am，然後加 ing。", options: ["am listening", "listen", "is listening"], answer: 0 },
+                    { q: "Look! The dog ________ (run).", hint: "Look! 提示是現在發生的。The dog 是單數 (It)，run 加 ing 時字尾要重複！", options: ["running", "are running", "is running"], answer: 2 },
+                    { q: "My parents ________ (watch) TV right now.", hint: "父母是兩個人 (They)，所以要用 are！", options: ["is watching", "watch", "are watching"], answer: 2 },
+                    { q: "Listen! Someone ________ (knock) on the door.", hint: "有人正在敲門。Someone 當作單數看哦！", options: ["knocking", "is knocking", "are knocking"], answer: 1 },
+                    { q: "Principal Chung ________ (give) a speech in the hall now.", hint: "現在進行中！給演講，記得 give 去 e 加 ing。", options: ["is giving", "gives", "are giving"], answer: 0 },
+                    { q: "My sister ________ (play) in the park at the moment.", hint: "此時此刻！My sister 是一個人。", options: ["is playing", "am playing", "plays"], answer: 0 },
+                    { q: "They ________ (have) dinner right now.", hint: "正在吃晚餐。They 要配甚麼 Be 動詞？", options: ["is having", "are having", "having"], answer: 1 },
+                    { q: "Dad ________ (pour) some tea now.", hint: "爸爸正在倒茶。Dad 是一個人。", options: ["pours", "are pouring", "is pouring"], answer: 2 },
+                    { q: "Baby Ben ________ (play) with a ball at the moment.", hint: "Baby Ben 是一個小寶寶。", options: ["is playing", "play", "are playing"], answer: 0 },
+                    { q: "Mum and Dad ________ (help) Lucas with his homework right now.", hint: "父母兩個人 (They) 正在幫忙。", options: ["is helping", "are helping", "helps"], answer: 1 },
+                    { q: "Mr. Bean ________ (enjoy) himself at the beach now.", hint: "Mr. Bean 正在享受沙灘！", options: ["enjoys", "are enjoying", "is enjoying"], answer: 2 },
+                    { q: "Evan ________ (organize) his photos right now.", hint: "Evan 正在整理相片，記得 organize 去 e 加 ing。", options: ["organizes", "is organizing", "are organizing"], answer: 1 }
+                ]
+            },
+            simplePast: {
+                id: 'simplePast',
+                title: '歷史回憶區 (Simple Past)',
+                color: 'bg-orange-100',
+                btnColor: 'bg-orange-500 hover:bg-orange-600',
+                shadowColor: 'shadow-orange-300',
+                icon: '🕰️',
+                description: '用來表達「過去已經發生、已經完結」的事情。',
+                formula: [
+                    { rule: '一般動詞', effect: '加 -ed (e.g., walked, played)' },
+                    { rule: '不規則動詞', effect: '大變身 (e.g., go ➔ went, buy ➔ bought)' },
+                    { rule: '動詞是 Be', effect: 'was (單數/I) / were (眾數/You)' },
+                    { rule: '否定句 (Not ❌)', effect: '請 did 來幫忙 ➔ did not + 動詞打回原形 (e.g., did not go)' }
+                ],
+                keywords: ['yesterday', 'last weekend', 'ago', 'last year'],
+                questions: [
+                    { q: "I ________ (go) to Ocean Park last weekend.", hint: "上個週末發生的事！go 的過去式是大變身哦。", options: ["goed", "went", "going"], answer: 1 },
+                    { q: "She ________ (be) sick yesterday.", hint: "昨天！She 配的過去式 Be 動詞是甚麼？", options: ["was", "were", "is"], answer: 0 },
+                    { q: "We ________ (buy) some food 2 hours ago.", hint: "2小時前。buy 的過去式大變身！", options: ["buyed", "bought", "buying"], answer: 1 },
+                    { q: "You ________ (not be) late for school yesterday.", hint: "You 配的過去式 Be 動詞是 were，否定就加 not。", options: ["was not", "are not", "were not"], answer: 2 },
+                    { q: "Paul ________ (be) a primary student last year.", hint: "去年！Paul 是一個人，用 was 還是 were？", options: ["was", "were", "is"], answer: 0 },
+                    { q: "We ________ (be) in Japan last summer.", hint: "去年夏天，我們 (We) 是眾數！", options: ["was", "were", "are"], answer: 1 },
+                    { q: "We ________ (gather) at Quarry Bay MTR station yesterday.", hint: "昨天發生的事，gather 只需要加 ed。", options: ["gathered", "gathering", "gather"], answer: 0 },
+                    { q: "We ________ (have) a good time last night.", hint: "昨晚。have 的過去式是不規則的大變身！", options: ["haved", "has", "had"], answer: 2 },
+                    { q: "We really ________ (enjoy) ourselves.", hint: "那時候玩得很開心，直接加 ed 就可以了。", options: ["enjoyed", "enjoy", "enjoys"], answer: 0 },
+                    { q: "My family and I ________ (watch) the Lion King show last weekend.", hint: "上週末，直接加 ed。", options: ["watch", "watched", "watching"], answer: 1 },
+                    { q: "The show ________ (be) amazing!", hint: "這場表演 (單數死物) 當時很精彩。", options: ["was", "were", "is"], answer: 0 },
+                    { q: "We ________ (eat) at the Chinese restaurant.", hint: "吃過了，eat 的過去式大變身！", options: ["eated", "ate", "eating"], answer: 1 },
+                    { q: "I ________ (see) many beautiful souvenirs at the store yesterday.", hint: "看到了。see 的過去式大變身！", options: ["seed", "saw", "seeing"], answer: 1 },
+                    { q: "I ________ (not buy) anything because they were too expensive.", hint: "過去的否定句！要請 did not 來幫忙，後面的動詞要變回原形哦！", options: ["did not bought", "not buy", "did not buy"], answer: 2 }
+                ]
+            },
+            simpleFuture: {
+                id: 'simpleFuture',
+                title: '未來預言區 (Simple Future)',
+                color: 'bg-purple-100',
+                btnColor: 'bg-purple-500 hover:bg-purple-600',
+                shadowColor: 'shadow-purple-300',
+                icon: '🚀',
+                description: '用來表達「將來會發生」或「決定要去做」的事情。',
+                formula: [
+                    { rule: '肯定句', effect: 'will  +  動詞原形 (e.g., will go)' },
+                    { rule: '否定句 (Not ❌)', effect: 'will not (won\'t)  +  動詞原形' }
+                ],
+                keywords: ['tomorrow', 'next year', 'later', 'soon', 'tonight'],
+                questions: [
+                    { q: "I ________ (wake) up soon.", hint: "很快就會發生。直接加 will！", options: ["am waking", "woke", "will wake"], answer: 2 },
+                    { q: "My family ________ (have) a reunion dinner next Friday.", hint: "下星期五！將來發生的事。", options: ["will have", "have", "had"], answer: 0 },
+                    { q: "There ________ (not be) a light show tonight.", hint: "今晚不會有。will 後面直接加 not 和原形 be。", options: ["will not be", "is not", "not will be"], answer: 0 },
+                    { q: "Sarah is sick. She ________ (not join) the party tomorrow.", hint: "明天不會參加。will not + 原形動詞！", options: ["not join", "will not join", "don't join"], answer: 1 },
+                    { q: "I ________ (spend) more time on my studies next year.", hint: "明年我會花更多時間。直接加 will！", options: ["will spend", "spends", "spent"], answer: 0 },
+                    { q: "I ________ (pass) my English test next time!", hint: "下次！", options: ["passed", "am passing", "will pass"], answer: 2 },
+                    { q: "My parents ________ (go) on a trip to Japan next month.", hint: "下個月的計劃！", options: ["went", "will go", "go"], answer: 1 },
+                    { q: "Miss Siu ________ (return) to school on 4th March.", hint: "將來發生的事。", options: ["returns", "will return", "returned"], answer: 1 },
+                    { q: "John ________ (watch) the dragon boat races next month.", hint: "下個月！", options: ["watched", "will watch", "watch"], answer: 1 },
+                    { q: "My sister ________ (bake) mooncakes tomorrow.", hint: "明天的計劃！", options: ["bakes", "will bake", "baked"], answer: 1 },
+                    { q: "My parents ________ (cook) some dumplings for dinner tonight.", hint: "今晚會發生的事。", options: ["will cook", "cooked", "cooking"], answer: 0 },
+                    { q: "Uncle Kevin ________ (not visit) Hong Kong next month.", hint: "下個月不會來。will not + 原形動詞！", options: ["not visit", "will not visit", "don't visit"], answer: 1 }
+                ]
             }
-            selectedLabel = element;
-            selectedLabel.classList.add('selected-label');
-        }
+        };
 
-        // Support for HTML5 Drag (Mouse users, optional)
-        function handleDragStart(event, element) {
-            selectLabel(element); // Highlight it
-            event.dataTransfer.setData('text', element.dataset.type);
-        }
+        // --- 主程式件 ---
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [stars, setStars] = useState(0);
 
-        // User taps a drop zone, or drops via mouse
-        function dropToZone(zoneWrapper) {
-            // Because onclick is on the wrapper, find the actual dashed zone inside
-            const zoneElement = zoneWrapper.querySelector('.drop-zone');
-            if (!zoneElement || !selectedLabel) return;
+            // 觸發撒花特效
+            const triggerConfetti = () => {
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#fcd34d', '#34d399', '#60a5fa', '#f472b6']
+                });
+            };
 
-            const expected = zoneWrapper.dataset.expected;
-            const actual = selectedLabel.dataset.type;
+            const addStar = () => {
+                setStars(prev => prev + 1);
+                triggerConfetti();
+            };
 
-            if (expected === actual) {
-                // Correct match!
-                zoneElement.innerHTML = ''; // Remove "Drop here" text
-                zoneElement.appendChild(selectedLabel);
-                
-                // Style adjustments so it fits perfectly in the box
-                selectedLabel.classList.remove('selected-label');
-                selectedLabel.style.margin = "0";
-                selectedLabel.style.width = "100%";
-                selectedLabel.style.height = "100%";
-                selectedLabel.style.display = "flex";
-                selectedLabel.style.alignItems = "center";
-                selectedLabel.style.justifyContent = "center";
-                selectedLabel.onclick = null; // Disable clicking it again
-                
-                zoneElement.classList.add('correct');
-                selectedLabel = null;
-                structureScore++;
-                
-                // Win Condition
-                if (structureScore === 4) {
-                    document.getElementById('structure-success').classList.remove('hidden');
+            return (
+                <div className="max-w-3xl mx-auto p-4 md:p-6 pb-20">
+                    {/* 頂部導航與分數 */}
+                    <div className="flex justify-between items-center bg-white rounded-2xl p-4 shadow-sm mb-6 border-b-4 border-gray-200">
+                        <div 
+                            className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition"
+                            onClick={() => setActiveTab('home')}
+                        >
+                            <span className="text-3xl">🛸</span>
+                            <h1 className="text-2xl font-black text-gray-700 tracking-wide hidden sm:block">
+                                時空歷險記
+                            </h1>
+                        </div>
+                        <div className="flex items-center bg-yellow-100 px-4 py-2 rounded-full border-2 border-yellow-400">
+                            <span className="text-2xl mr-2 animate-pulse">⭐</span>
+                            <span className="font-bold text-xl text-yellow-700">x {stars}</span>
+                        </div>
+                    </div>
+
+                    {/* 內容區切換 */}
+                    {activeTab === 'home' && (
+                        <HomeMenu onSelect={setActiveTab} />
+                    )}
+
+                    {activeTab !== 'home' && (
+                        <TenseChallenge 
+                            tenseKey={activeTab} 
+                            data={tenseData[activeTab]} 
+                            onBack={() => setActiveTab('home')}
+                            onCorrect={addStar}
+                        />
+                    )}
+                </div>
+            );
+        };
+
+        // --- 主選單組件 ---
+        const HomeMenu = ({ onSelect }) => {
+            return (
+                <div className="animate-fade-in">
+                    <div className="text-center mb-10 mt-8">
+                        <h2 className="text-3xl md:text-4xl font-black text-gray-800 mb-4">
+                            歡迎來到時間管理局！👋
+                        </h2>
+                        <p className="text-lg text-gray-600 font-bold bg-white inline-block px-6 py-2 rounded-full shadow-sm border-2 border-gray-100">
+                            選擇一個時空區，開始你的溫習任務吧！
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {Object.values(tenseData).map((tense) => (
+                            <button
+                                key={tense.id}
+                                onClick={() => onSelect(tense.id)}
+                                className={`${tense.color} p-6 rounded-3xl border-b-8 ${tense.shadowColor} hover:translate-y-1 hover:border-b-4 transition-all duration-200 flex flex-col items-center justify-center gap-4 group`}
+                            >
+                                <span className="text-6xl group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
+                                    {tense.icon}
+                                </span>
+                                <h3 className="text-2xl font-black text-gray-800 text-center">
+                                    {tense.title}
+                                </h3>
+                                <p className="text-gray-700 font-semibold text-center opacity-80">
+                                    點擊進入任務 ➔
+                                </p>
+                            </button>
+                        ))}
+                    </div>
+                    
+                    <div className="mt-12 bg-white rounded-3xl p-6 shadow-sm border-2 border-dashed border-gray-300 text-center">
+                        <h4 className="text-xl font-bold text-gray-700 mb-2">🏆 學習目標</h4>
+                        <p className="text-gray-600 font-semibold">每答對一題就可以獲得一顆星星！看看你今天能收集多少顆？</p>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 答題任務組件 ---
+        const TenseChallenge = ({ tenseKey, data, onBack, onCorrect }) => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [showHint, setShowHint] = useState(false);
+            const [wrongIndex, setWrongIndex] = useState(-1);
+            const [quizCompleted, setQuizCompleted] = useState(false);
+            const [mode, setMode] = useState('learn'); // 'learn' | 'quiz'
+            const [quizQuestions, setQuizQuestions] = useState([]); // 新增：用來儲存隨機抽出的題目
+
+            // 重置狀態當切換 Tense 時
+            useEffect(() => {
+                setCurrentQIndex(0);
+                setShowHint(false);
+                setWrongIndex(-1);
+                setQuizCompleted(false);
+                setMode('learn');
+                setQuizQuestions([]);
+            }, [tenseKey]);
+
+            // 開始測驗時隨機抽 5 題
+            const startQuiz = () => {
+                const shuffled = [...data.questions].sort(() => 0.5 - Math.random());
+                setQuizQuestions(shuffled.slice(0, 5));
+                setMode('quiz');
+            };
+
+            const currentQ = quizQuestions[currentQIndex];
+
+            // 處理標記句子中的時間關鍵字 (讓 ADHD 學生容易看到重點)
+            const highlightKeywords = (text) => {
+                let highlightedText = text;
+                data.keywords.forEach(keyword => {
+                    // 簡單替換，加上粗體和底色
+                    const regex = new RegExp(`\\b${keyword}\\b`, 'gi');
+                    highlightedText = highlightedText.replace(regex, `<mark class="bg-yellow-200 font-black px-1 rounded text-black">$&</mark>`);
+                });
+                return <span dangerouslySetInnerHTML={{ __html: highlightedText }} />;
+            };
+
+            const handleAnswer = (selectedIndex) => {
+                if (selectedIndex === currentQ.answer) {
+                    // 答對了！
+                    onCorrect();
+                    setWrongIndex(-1);
+                    setShowHint(false);
+                    
+                    // 延遲跳下一題，讓學生享受一下撒花
+                    setTimeout(() => {
+                        if (currentQIndex < quizQuestions.length - 1) {
+                            setCurrentQIndex(prev => prev + 1);
+                        } else {
+                            setQuizCompleted(true);
+                        }
+                    }, 1200);
+
+                } else {
+                    // 答錯了！
+                    setWrongIndex(selectedIndex);
+                    setShowHint(true);
+                    // 0.5秒後移除震動 class 方便下次可以再震
+                    setTimeout(() => setWrongIndex(-1), 500);
                 }
-            } else {
-                // Wrong match -> Shake animation
-                zoneElement.classList.add('animate-shake');
-                setTimeout(() => zoneElement.classList.remove('animate-shake'), 400);
-            }
-        }
+            };
 
-        // --- SCREEN 2 LOGIC (Reading Exercise) ---
-        const readingQuestions = [
-            {
-                partLabel: "Part 1: The Introduction",
-                showTitle: true, 
-                text: "Christmas is a joyful festival. People celebrate Christmas in December. Many people enjoy celebrating this festival.",
-                question: "What is this introduction talking about?",
-                options: [
-                    { label: "A.", text: "When people celebrate the festival.", isCorrect: true },
-                    { label: "B.", text: "What people do during the festival.", isCorrect: false },
-                    { label: "C.", text: "Your feelings and reason.", isCorrect: false }
-                ]
-            },
-            {
-                partLabel: "Part 2: Body Paragraph 1",
-                showTitle: false, 
-                text: "Before Christmas, people buy gifts for their family and friends. Also, they write beautiful Christmas cards for their family and friends. Moreover, people decorate the Christmas tree at home with colourful tinsels and ornaments.",
-                question: "What is this body paragraph talking about?",
-                options: [
-                    { label: "A.", text: "What people do before the festival.", isCorrect: true },
-                    { label: "B.", text: "What people do during the festival.", isCorrect: false },
-                    { label: "C.", text: "Your feelings and reason.", isCorrect: false }
-                ]
-            },
-            {
-                partLabel: "Part 3: Body Paragraph 2",
-                showTitle: false, 
-                text: "On Christmas Day, family members get together and have a Christmas meal. They eat a big turkey and Christmas pudding. They also exchange gifts and give out Christmas cards.",
-                question: "What is this body paragraph talking about?",
-                options: [
-                    { label: "A.", text: "What people do before the festival.", isCorrect: false },
-                    { label: "B.", text: "What people do during the festival.", isCorrect: true }, 
-                    { label: "C.", text: "Your feelings and reason.", isCorrect: false }
-                ]
-            },
-            {
-                partLabel: "Part 4: The Ending",
-                showTitle: false, 
-                text: "I love Christmas because it makes people feel happy and warm.",
-                question: "What is this ending talking about?", 
-                options: [
-                    { label: "A.", text: "What people do before the festival.", isCorrect: false },
-                    { label: "B.", text: "What people do during the festival.", isCorrect: false },
-                    { label: "C.", text: "Your feelings and reason.", isCorrect: true } 
-                ]
-            }
-        ];
+            return (
+                <div className="animate-fade-in pb-10">
+                    <button 
+                        onClick={onBack}
+                        className="mb-4 text-gray-500 font-bold hover:text-gray-800 transition flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm"
+                    >
+                        ⬅ 返回大堂
+                    </button>
 
-        let currentReadingIndex = 0;
-        const structureScreenEl = document.getElementById('structure-screen');
-        const readingScreenEl = document.getElementById('reading-screen');
-        const finalScreenEl = document.getElementById('final-screen');
-        const assignmentScreenEl = document.getElementById('assignment-screen');
-        
-        const readPartLabel = document.getElementById('read-part-label');
-        const readTitle = document.getElementById('read-title'); 
-        const readText = document.getElementById('read-text');
-        const readQuestion = document.getElementById('read-question');
-        const readingOptionsContainer = document.getElementById('reading-options');
-        const readingFeedback = document.getElementById('reading-feedback');
-        let readingWaiting = false;
+                    {/* 頂部標題 */}
+                    <div className={`${data.color} rounded-3xl p-6 md:p-8 mb-8 text-center relative overflow-hidden border-4 border-white shadow-md`}>
+                        <span className="text-6xl absolute -top-4 -right-4 opacity-20 transform rotate-12">{data.icon}</span>
+                        <h2 className="text-3xl md:text-4xl font-black text-gray-800 mb-2 relative z-10">
+                            {data.title}
+                        </h2>
+                        <p className="text-lg font-bold text-gray-700 relative z-10">
+                            {data.description}
+                        </p>
+                    </div>
 
-        function loadReadingQuestion() {
-            if (currentReadingIndex >= readingQuestions.length) {
-                // All questions finished
-                readingScreenEl.classList.add('hidden');
-                finalScreenEl.classList.remove('hidden');
-                return;
-            }
+                    {mode === 'learn' && (
+                        <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border-2 border-gray-100">
+                            <h3 className="text-2xl font-black text-gray-800 mb-6 flex items-center gap-2">
+                                <span>📚</span> 魔法筆記
+                            </h3>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                {/* 公式區 */}
+                                <div className="bg-gray-50 rounded-2xl p-5 border-2 border-gray-200">
+                                    <h4 className="font-bold text-gray-500 mb-4 tracking-widest text-sm">【變身公式 FORMS】</h4>
+                                    <ul className="space-y-3">
+                                        {data.formula.map((f, i) => (
+                                            <li key={i} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                                <span className="bg-gray-800 text-white font-bold px-3 py-1 rounded-lg text-sm whitespace-nowrap text-center">
+                                                    {f.rule}
+                                                </span>
+                                                <span className="text-gray-400 hidden sm:inline">➔</span>
+                                                <span className="font-bold text-lg text-rose-600">{f.effect}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
 
-            const q = readingQuestions[currentReadingIndex];
-            
-            if (q.showTitle) {
-                readTitle.classList.remove('hidden');
-            } else {
-                readTitle.classList.add('hidden');
-            }
+                                {/* 關鍵字區 */}
+                                <div className="bg-yellow-50 rounded-2xl p-5 border-2 border-yellow-200">
+                                    <h4 className="font-bold text-yellow-600 mb-4 tracking-widest text-sm">【解題提示 SIGNAL WORDS】</h4>
+                                    <div className="flex flex-wrap gap-2">
+                                        {data.keywords.map((kw, i) => (
+                                            <span key={i} className="bg-yellow-200 text-yellow-900 font-black px-3 py-2 rounded-xl shadow-sm">
+                                                {kw}
+                                            </span>
+                                        ))}
+                                    </div>
+                                    <p className="text-sm text-yellow-700 mt-4 font-bold">
+                                        💡 測驗時看到這些字，就知道要用這個 Tense！
+                                    </p>
+                                </div>
+                            </div>
 
-            // Update UI elements
-            readPartLabel.innerText = q.partLabel;
-            readText.innerHTML = q.text;
-            readQuestion.innerText = q.question;
-            
-            // Clear old buttons
-            readingOptionsContainer.innerHTML = '';
-            
-            // Generate A, B, C buttons (Do not randomize)
-            q.options.forEach((opt, index) => {
-                const btn = document.createElement('button');
-                btn.className = "reading-btn w-full bg-white border-4 border-blue-300 hover:bg-blue-50 text-blue-800 rounded-2xl p-4 text-lg md:text-xl font-bold shadow-md transition-all active:scale-95 text-left flex items-center";
-                btn.innerHTML = `<span class="text-2xl md:text-3xl font-black mr-4 text-blue-500 shrink-0 w-10">${opt.label}</span> <span>${opt.text}</span>`;
-                btn.onclick = () => checkReadingAnswer(btn, opt.isCorrect);
-                readingOptionsContainer.appendChild(btn);
-            });
+                            <button 
+                                onClick={startQuiz}
+                                className={`w-full ${data.btnColor} text-white text-2xl font-black py-4 rounded-2xl shadow-lg hover:translate-y-1 hover:shadow-sm transition-all duration-200 animate-bounce-slow`}
+                            >
+                                我準備好了！開始測驗 🚀
+                            </button>
+                        </div>
+                    )}
 
-            readingFeedback.classList.add('hidden');
-            readingWaiting = false;
-        }
+                    {mode === 'quiz' && !quizCompleted && currentQ && (
+                        <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border-2 border-gray-100">
+                            {/* 進度條 */}
+                            <div className="flex justify-between items-center mb-6">
+                                <span className="font-bold text-gray-500">
+                                    挑戰進度：{currentQIndex + 1} / {quizQuestions.length}
+                                </span>
+                                <div className="flex gap-1">
+                                    {quizQuestions.map((_, i) => (
+                                        <div 
+                                            key={i} 
+                                            className={`h-3 w-8 rounded-full ${i <= currentQIndex ? data.btnColor.split(' ')[0] : 'bg-gray-200'}`}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
 
-        function goToReadingExercise() {
-            structureScreenEl.classList.add('hidden');
-            readingScreenEl.classList.remove('hidden');
-            loadReadingQuestion();
-        }
+                            {/* 題目 */}
+                            <div className="bg-gray-50 rounded-2xl p-6 md:p-10 text-center mb-8 border-2 border-gray-200">
+                                <p className="text-2xl md:text-3xl font-black text-gray-800 leading-relaxed tracking-wide">
+                                    {highlightKeywords(currentQ.q)}
+                                </p>
+                            </div>
 
-        function checkReadingAnswer(btnElement, isCorrect) {
-            if (readingWaiting) return;
-            readingWaiting = true;
+                            {/* 答錯提示 */}
+                            {showHint && (
+                                <div className="mb-6 bg-rose-100 text-rose-700 p-4 rounded-xl font-bold flex items-start gap-3 border-2 border-rose-200 animate-pulse">
+                                    <span className="text-2xl">💡</span>
+                                    <div>
+                                        <p>哎呀，差一點點！看看提示：</p>
+                                        <p className="text-lg mt-1">{currentQ.hint}</p>
+                                    </div>
+                                </div>
+                            )}
 
-            const allBtns = document.querySelectorAll('.reading-btn');
-            allBtns.forEach(btn => {
-                btn.classList.remove('border-red-500', 'bg-red-100', 'border-green-500', 'bg-green-100');
-            });
+                            {/* 選項 */}
+                            <div className="grid grid-cols-1 gap-4">
+                                {currentQ.options.map((opt, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => handleAnswer(i)}
+                                        className={`
+                                            w-full text-left p-5 rounded-2xl text-xl font-black transition-all border-b-4 
+                                            ${wrongIndex === i 
+                                                ? 'bg-rose-100 text-rose-600 border-rose-300 animate-shake' 
+                                                : 'bg-white border-2 border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-blue-400 hover:text-blue-600'
+                                            }
+                                        `}
+                                    >
+                                        <span className="inline-block w-8 text-center bg-gray-200 text-gray-600 rounded-lg mr-3 text-sm py-1 font-bold align-middle">
+                                            {String.fromCharCode(65 + i)}
+                                        </span>
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
-            readingFeedback.classList.remove('hidden', 'text-green-600', 'text-red-500', 'animate-pop');
+                    {mode === 'quiz' && quizCompleted && (
+                        <div className="bg-white rounded-3xl p-10 shadow-sm border-2 border-green-200 text-center animate-fade-in">
+                            <div className="text-8xl mb-6">🎉</div>
+                            <h3 className="text-3xl font-black text-green-600 mb-4">任務完成！太棒了！</h3>
+                            <p className="text-xl font-bold text-gray-600 mb-8">
+                                你成功通過了【{data.title}】的考驗！
+                            </p>
+                            <div className="flex flex-col sm:flex-row justify-center gap-4">
+                                <button 
+                                    onClick={() => setMode('learn')}
+                                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-6 rounded-xl transition"
+                                >
+                                    📖 再看一次筆記
+                                </button>
+                                <button 
+                                    onClick={onBack}
+                                    className={`${data.btnColor} text-white font-bold py-3 px-8 rounded-xl transition shadow-lg hover:-translate-y-1`}
+                                >
+                                    🛸 返回大堂挑戰其他 Tense
+                                </button>
+                            </div>
+                        </div>
+                    )}
 
-            if (isCorrect) {
-                // Correct
-                btnElement.classList.add('border-green-500', 'bg-green-100');
-                readingFeedback.innerHTML = "✅ Correct! Great job!";
-                readingFeedback.classList.add('text-green-600', 'animate-pop');
-                
-                setTimeout(() => {
-                    currentReadingIndex++;
-                    loadReadingQuestion();
-                }, 1500); 
-            } else {
-                // Wrong
-                btnElement.classList.add('border-red-500', 'bg-red-100');
-                btnElement.classList.remove('animate-shake');
-                void btnElement.offsetWidth; 
-                btnElement.classList.add('animate-shake');
-                
-                readingFeedback.innerHTML = "❌ Try again! <br><span class='text-xl text-gray-600'>Read the text carefully.</span>";
-                readingFeedback.classList.add('text-red-500');
-                
-                setTimeout(() => {
-                    readingWaiting = false;
-                }, 1000); 
-            }
-        }
+                </div>
+            );
+        };
 
-        // --- SCREEN 4 LOGIC (Assignment) ---
-        function goToAssignmentScreen() {
-            finalScreenEl.classList.add('hidden');
-            assignmentScreenEl.classList.remove('hidden');
-        }
+        // 啟動 React 應用
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
     </script>
 </body>
 </html>
